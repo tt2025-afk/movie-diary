@@ -5,8 +5,8 @@
 export const CONFIG = {
   // 1) 兩個人的暱稱（會顯示在評分與心得欄位）
   people: {
-    a: "我",
-    b: "他",
+    a: "踢踢",
+    b: "寧寧",
   },
 
   // 2) TMDB API 金鑰（themoviedb.org → 設定 → API）
