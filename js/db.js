@@ -40,7 +40,7 @@ function localStore() {
 }
 
 /* ---------------- Firebase 模式 ---------------- */
-async function firebaseStore() {
+async function firebaseStore(roomCode) {
   const [{ initializeApp }, auth, fs] = await Promise.all([
     import(`${FB}/firebase-app.js`),
     import(`${FB}/firebase-auth.js`),
@@ -54,8 +54,7 @@ async function firebaseStore() {
   const db = fs.initializeFirestore(app, {
     localCache: fs.persistentLocalCache(), // 離線也能看、恢復網路後自動上傳
   });
-  const room = String(CONFIG.roomCode || "default").trim();
-  const col = fs.collection(db, "rooms", room, "movies");
+  const col = fs.collection(db, "rooms", roomCode, "movies");
 
   return {
     mode: "firebase",
@@ -79,7 +78,7 @@ async function firebaseStore() {
   };
 }
 
-export async function openStore(forceLocal = false) {
-  if (forceLocal || !hasFirebase()) return localStore();
-  return firebaseStore();
+export async function openStore(roomCode, forceLocal = false) {
+  if (forceLocal || !hasFirebase() || !roomCode) return localStore();
+  return firebaseStore(roomCode);
 }

@@ -1,5 +1,5 @@
 import { CONFIG } from "./config.js";
-import { openStore } from "./db.js";
+import { openStore, hasFirebase } from "./db.js";
 import { hasTmdb, searchMovies, getMovie, IMG } from "./tmdb.js";
 import { renderMonth, ymd } from "./calendar.js";
 
@@ -83,6 +83,35 @@ function renderWho() {
   );
 }
 $("#whoBtn").addEventListener("click", () => $("#whoDialog").classList.remove("hidden"));
+
+/* ============ 房間碼（只存在這支手機） ============ */
+const ROOM_KEY = "movie-diary-room";
+
+function askRoom() {
+  return new Promise((resolve) => {
+    $("#roomDialog").classList.remove("hidden");
+    setTimeout(() => $("#roomInput").focus(), 50);
+    $("#roomForm").onsubmit = (e) => {
+      e.preventDefault();
+      const code = $("#roomInput").value.trim();
+      const err = $("#roomError");
+      if (!/^[A-Za-z0-9_-]{8,64}$/.test(code)) {
+        err.textContent = "房間碼要 8 個字以上，只能用英文、數字、- 或 _";
+        err.classList.remove("hidden");
+        return;
+      }
+      localStorage.setItem(ROOM_KEY, code);
+      $("#roomDialog").classList.add("hidden");
+      resolve(code);
+    };
+  });
+}
+
+$("#logoutBtn").addEventListener("click", () => {
+  if (!confirm("確定要登出嗎？紀錄還會留在雲端，重新輸入同一個房間碼就能看到。")) return;
+  localStorage.removeItem(ROOM_KEY);
+  location.reload();
+});
 
 /** 自己排前面 */
 const order = () => (state.me ? [state.me, other(state.me)] : ["a", "b"]);
@@ -468,15 +497,21 @@ $$(".tabbar button").forEach((b) =>
 /* ============ 啟動 ============ */
 async function init() {
   renderWho();
+
+  let room = localStorage.getItem(ROOM_KEY);
+  if (hasFirebase()) {
+    $("#logoutBtn").classList.remove("hidden");
+    if (!room) room = await askRoom();
+  }
   if (!state.me) $("#whoDialog").classList.remove("hidden");
 
   const notes = [];
   try {
-    state.store = await openStore();
+    state.store = await openStore(room);
   } catch (err) {
     console.error(err);
     notes.push("⚠️ 連不上 Firebase（" + esc(err.message) + "），暫時改用本機模式。");
-    state.store = await openStore(true);
+    state.store = await openStore(null, true);
   }
   if (state.store.mode === "local") {
     if (!notes.length) notes.push("目前是<b>試用模式</b>：資料只存在這支手機。照 README 設定 Firebase 後，兩人的手機就會同步。");

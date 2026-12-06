@@ -112,7 +112,20 @@
       <h2>你是誰？</h2>
       <p>選擇後，這支手機會優先顯示你的評分欄位。</p>
       <div class="who-choices"></div>
+      <button id="logoutBtn" class="link-btn hidden" style="margin-top:14px">登出／更換房間碼</button>
     </div>
+  </div>
+
+  <!-- 輸入房間碼 -->
+  <div id="roomDialog" class="modal hidden">
+    <form id="roomForm" class="modal-card">
+      <h2>🍿 輸入房間碼</h2>
+      <p>房間碼就像你們片單的密碼，兩支手機輸入一樣的房間碼才會看到同一份紀錄。只會記在這支手機上。</p>
+      <input id="roomInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="至少 8 個字：英文、數字、- 或 _">
+      <p id="roomError" class="room-error hidden"></p>
+      <button type="submit" class="primary-btn room-submit">進入</button>
+    </form>
   </div>
 
   <div id="toast" class="toast hidden"></div>
