@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>我們的電影日記</title>
+
+  <!-- iPhone 主畫面設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="電影日記">
+  <meta name="theme-color" content="#14111a">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.json">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="pageTitle">我們的電影日記</h1>
+    <button id="whoBtn" class="who-btn" aria-label="切換身分"></button>
+  </header>
+
+  <div id="banner" class="banner hidden"></div>
+
+  <main>
+    <!-- 片單 -->
+    <section id="view-list" class="view">
+      <div class="list-tools">
+        <input id="listSearch" type="search" placeholder="搜尋我們看過的片…" autocomplete="off">
+        <div id="genreFilter" class="chips scroll-x"></div>
+      </div>
+      <div id="movieList" class="movie-list"></div>
+      <div id="listEmpty" class="empty hidden">
+        <div class="empty-emoji">🍿</div>
+        <p>還沒有紀錄，點下方「＋」新增第一部一起看的電影吧！</p>
+      </div>
+    </section>
+
+    <!-- 月曆 -->
+    <section id="view-calendar" class="view hidden">
+      <div class="cal-head">
+        <button id="calPrev" class="icon-btn" aria-label="上個月">‹</button>
+        <div id="calTitle" class="cal-title"></div>
+        <button id="calNext" class="icon-btn" aria-label="下個月">›</button>
+      </div>
+      <div id="calStats" class="cal-stats"></div>
+      <div class="cal-week">
+        <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+      </div>
+      <div id="calGrid" class="cal-grid"></div>
+      <div id="calDay" class="cal-day"></div>
+    </section>
+
+    <!-- 新增 / 編輯 -->
+    <section id="view-edit" class="view hidden">
+      <div id="searchBox" class="search-box">
+        <input id="tmdbQuery" type="search" placeholder="輸入電影名稱（中英文皆可）" autocomplete="off">
+        <div id="tmdbResults" class="tmdb-results"></div>
+        <button id="manualBtn" class="link-btn">找不到？手動輸入</button>
+      </div>
+
+      <form id="movieForm" class="movie-form hidden">
+        <div id="formHero" class="form-hero"></div>
+
+        <label>中文片名<input id="fTitleZh" required></label>
+        <label>英文片名<input id="fTitleEn"></label>
+        <label>觀看日期<input id="fDate" type="date" required></label>
+
+        <div class="field">
+          <span class="field-label">類型標籤</span>
+          <div id="fTags" class="chips wrap"></div>
+          <div class="tag-add">
+            <input id="fTagInput" placeholder="新增標籤，如：神作、哭爆">
+            <button type="button" id="fTagAddBtn" class="small-btn">加入</button>
+          </div>
+        </div>
+
+        <div class="person-block" data-p="a">
+          <div class="person-name"></div>
+          <div class="stars" data-p="a"></div>
+          <textarea data-p="a" rows="3" placeholder="寫下短心得…"></textarea>
+        </div>
+        <div class="person-block" data-p="b">
+          <div class="person-name"></div>
+          <div class="stars" data-p="b"></div>
+          <textarea data-p="b" rows="3" placeholder="寫下短心得…"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="cancelBtn" class="ghost-btn">取消</button>
+          <button type="submit" class="primary-btn">儲存</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 詳情 -->
+    <section id="view-detail" class="view hidden"></section>
+  </main>
+
+  <nav class="tabbar">
+    <button data-tab="list" class="active"><span>🎬</span>片單</button>
+    <button data-tab="add" class="add-tab"><span>＋</span></button>
+    <button data-tab="calendar"><span>📅</span>月曆</button>
+  </nav>
+
+  <!-- 首次開啟：選擇身分 -->
+  <div id="whoDialog" class="modal hidden">
+    <div class="modal-card">
+      <h2>你是誰？</h2>
+      <p>選擇後，這支手機會優先顯示你的評分欄位。</p>
+      <div class="who-choices"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
