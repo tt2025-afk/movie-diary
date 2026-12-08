@@ -1,5 +1,5 @@
 // 月曆元件
-import { IMG } from "./tmdb.js";
+import { IMG } from "./tmdb.js?v=4";
 
 export const pad = (n) => String(n).padStart(2, "0");
 export const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

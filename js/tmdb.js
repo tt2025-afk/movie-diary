@@ -1,5 +1,5 @@
 // TMDB 電影資料庫查詢
-import { CONFIG } from "./config.js";
+import { CONFIG } from "./config.js?v=4";
 
 const API = "https://api.themoviedb.org/3";
 export const IMG = (path, size = "w500") => (path ? `https://image.tmdb.org/t/p/${size}${path}` : "");

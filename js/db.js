@@ -1,5 +1,5 @@
 // 資料儲存：有 Firebase 設定就用雲端即時同步，沒有就存在本機（試用模式）
-import { CONFIG } from "./config.js";
+import { CONFIG } from "./config.js?v=4";
 
 const FB_VER = "10.12.2";
 const FB = `https://www.gstatic.com/firebasejs/${FB_VER}`;
@@ -31,7 +31,19 @@ function localStore() {
       return id;
     },
     async update(id, data) {
-      write(read().map((m) => (m.id === id ? { ...m, ...data } : m)));
+      // 跟 Firestore 一樣支援 "ratings.a" 這種只改一格的寫法
+      write(
+        read().map((m) => {
+          if (m.id !== id) return m;
+          const next = structuredClone(m);
+          for (const [k, v] of Object.entries(data)) {
+            const [top, sub] = k.split(".");
+            if (sub) next[top] = { ...(next[top] || {}), [sub]: v };
+            else next[k] = v;
+          }
+          return next;
+        })
+      );
     },
     async remove(id) {
       write(read().filter((m) => m.id !== id));

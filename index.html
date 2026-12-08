@@ -15,7 +15,7 @@
   <link rel="icon" type="image/png" href="icons/icon-192.png">
   <link rel="manifest" href="manifest.json">
 
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -32,7 +32,8 @@
         <input id="listSearch" type="search" placeholder="搜尋我們看過的片…" autocomplete="off">
         <div id="genreFilter" class="chips scroll-x"></div>
       </div>
-      <div id="movieList" class="movie-list"></div>
+      <div id="waitRow" class="wait-row hidden"></div>
+      <div id="movieList" class="poster-grid"></div>
       <div id="listEmpty" class="empty hidden">
         <div class="empty-emoji">🍿</div>
         <p>還沒有紀錄，點下方「＋」新增第一部一起看的電影吧！</p>
@@ -78,16 +79,14 @@
           </div>
         </div>
 
-        <div class="person-block" data-p="a">
+        <div id="myBlock" class="person-block">
           <div class="person-name"></div>
-          <div class="stars" data-p="a"></div>
-          <textarea data-p="a" rows="3" placeholder="寫下短心得…"></textarea>
+          <div class="stars"></div>
+          <div class="star-help">點一下＝整顆星，同一顆再點一次＝半顆</div>
+          <textarea rows="3" placeholder="寫下短心得…"></textarea>
+          <div id="revealTip" class="reveal-tip"></div>
         </div>
-        <div class="person-block" data-p="b">
-          <div class="person-name"></div>
-          <div class="stars" data-p="b"></div>
-          <textarea data-p="b" rows="3" placeholder="寫下短心得…"></textarea>
-        </div>
+        <p id="noMeHint" class="hint hidden">請先在右上角選擇身分，才能評分。</p>
 
         <div class="form-actions">
           <button type="button" id="cancelBtn" class="ghost-btn">取消</button>
@@ -110,7 +109,7 @@
   <div id="whoDialog" class="modal hidden">
     <div class="modal-card">
       <h2>你是誰？</h2>
-      <p>選擇後，這支手機會優先顯示你的評分欄位。</p>
+      <p>你只能編輯自己的評分。自己評分之後，才會看到對方的分數和心得。</p>
       <div class="who-choices"></div>
       <button id="logoutBtn" class="link-btn hidden" style="margin-top:14px">登出／更換房間碼</button>
     </div>
@@ -130,6 +129,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=4"></script>
 </body>
 </html>

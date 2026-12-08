@@ -1,14 +1,16 @@
 // 讓 App 在沒網路時也能打開（只快取自己的檔案；先抓最新版，失敗才用快取）
-const CACHE = "movie-diary-v1";
+// 更新 App 時：把所有 ?v=N 一起改成新數字（index.html、js/*.js、這裡）
+const V = "4";
+const CACHE = "movie-diary-v" + V;
 const FILES = [
   "./",
   "index.html",
-  "css/style.css",
-  "js/app.js",
-  "js/config.js",
-  "js/db.js",
-  "js/tmdb.js",
-  "js/calendar.js",
+  `css/style.css?v=${V}`,
+  `js/app.js?v=${V}`,
+  `js/config.js?v=${V}`,
+  `js/db.js?v=${V}`,
+  `js/tmdb.js?v=${V}`,
+  `js/calendar.js?v=${V}`,
   "manifest.json",
   "icons/icon-180.png",
   "icons/icon-192.png",

@@ -1,7 +1,7 @@
-import { CONFIG } from "./config.js";
-import { openStore, hasFirebase } from "./db.js";
-import { hasTmdb, searchMovies, getMovie, IMG } from "./tmdb.js";
-import { renderMonth, ymd } from "./calendar.js";
+import { CONFIG } from "./config.js?v=4";
+import { openStore, hasFirebase } from "./db.js?v=4";
+import { hasTmdb, searchMovies, getMovie, IMG } from "./tmdb.js?v=4";
+import { renderMonth, ymd } from "./calendar.js?v=4";
 
 /* ============ 小工具 ============ */
 const $ = (sel) => document.querySelector(sel);
@@ -74,11 +74,14 @@ function renderWho() {
   box.innerHTML = ["a", "b"].map((p) => `<button data-p="${p}">${esc(PEOPLE[p])}</button>`).join("");
   box.querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
+      if (state.edit && state.me) state.edit.data.reviews[state.me] = $("#myBlock textarea").value; // 保留還沒存的字
       state.me = b.dataset.p;
       localStorage.setItem("movie-diary-me", state.me);
       $("#whoDialog").classList.add("hidden");
       renderWho();
       render();
+      // 編輯到一半換身分：表單改成顯示新身分自己的欄位
+      if (state.view === "edit" && !$("#movieForm").classList.contains("hidden")) openForm();
     })
   );
 }
@@ -116,6 +119,20 @@ $("#logoutBtn").addEventListener("click", () => {
 /** 自己排前面 */
 const order = () => (state.me ? [state.me, other(state.me)] : ["a", "b"]);
 
+/* ============ 先評分，再揭曉 ============ */
+/** p 這個人對這部片打過分了嗎 */
+const rated = (m, p) => Number(m.ratings?.[p]) > 0;
+/** 目前的身分能不能看到 p 的評分與心得：自己的永遠看得到；對方的要等自己評分後才揭曉 */
+const canSee = (m, p) => Boolean(state.me) && (p === state.me || rated(m, state.me));
+/** 對方已評分、我還沒評 → 等我揭曉 */
+const waitingForMe = (m) => Boolean(state.me) && !rated(m, state.me) && rated(m, other(state.me));
+
+/** 片單、詳情共用：某人的分數，看不到時顯示鎖頭 */
+function scoreHtml(m, p) {
+  if (canSee(m, p)) return starText(m.ratings?.[p]);
+  return rated(m, p) ? `<span class="locked">🔒 已評分</span>` : `<span class="locked">還沒評分</span>`;
+}
+
 /* ============ 片單 ============ */
 function sorted(list) {
   return [...list].sort((x, y) => (y.watchedDate || "").localeCompare(x.watchedDate || "") || (y.createdAt || 0) - (x.createdAt || 0));
@@ -141,35 +158,51 @@ function renderList() {
   const list = sorted(state.movies).filter((m) => {
     if (state.genre !== "全部" && !(m.genres || []).includes(state.genre)) return false;
     if (!q) return true;
-    const hay = [m.titleZh, m.titleEn, ...(m.genres || []), m.reviews?.a, m.reviews?.b].join(" ").toLowerCase();
+    // 還沒揭曉的心得不能拿來搜尋，免得間接看到對方寫了什麼
+    const reviews = ["a", "b"].filter((p) => canSee(m, p)).map((p) => m.reviews?.[p]);
+    const hay = [m.titleZh, m.titleEn, ...(m.genres || []), ...reviews].join(" ").toLowerCase();
     return hay.includes(q);
   });
 
+  // 「等你評分」橫向列：對方已評分、我還沒評
+  const waiting = sorted(state.movies).filter(waitingForMe);
+  const row = $("#waitRow");
+  row.classList.toggle("hidden", !waiting.length || Boolean(q));
+  row.innerHTML = waiting.length
+    ? `<h2 class="row-title">🔒 等你評分 <span>${esc(PEOPLE[other(state.me)])} 已經評好了，換你揭曉</span></h2>
+       <div class="poster-row scroll-x">${waiting.map((m) => posterCard(m, true)).join("")}</div>`
+    : "";
+
   $("#listEmpty").classList.toggle("hidden", state.movies.length > 0);
-  $("#movieList").innerHTML = list
-    .map((m) => {
-      const img = m.backdrops?.[0] ? IMG(m.backdrops[0], "w780") : m.poster ? IMG(m.poster, "w500") : "";
-      return `
-      <article class="movie-card" data-id="${esc(m.id)}">
-        <div class="still" style="${img ? `background-image:url('${img}')` : "background:linear-gradient(135deg,#ff6b81,#ffc65c)"}">
-          <span class="date-badge">📅 ${fmtDate(m.watchedDate)}</span>
-        </div>
-        <div class="body">
-          <h3>${esc(m.titleZh)}</h3>
-          ${m.titleEn ? `<div class="en">${esc(m.titleEn)}${m.year ? ` · ${esc(m.year)}` : ""}</div>` : ""}
-          <div class="tags">${(m.genres || []).map((g) => `<span class="tag">${esc(g)}</span>`).join("")}</div>
-          <div class="scores">
-            ${order()
-              .map((p) => `<span class="score" data-p="${p}"><span class="who">${esc(PEOPLE[p])}</span> ${starText(m.ratings?.[p])}</span>`)
-              .join("")}
-          </div>
-        </div>
-      </article>`;
-    })
-    .join("");
+  $("#movieList").innerHTML = list.map((m) => posterCard(m)).join("");
   if (state.movies.length && !list.length) $("#movieList").innerHTML = `<p class="hint">沒有符合的電影</p>`;
 
-  $$("#movieList .movie-card").forEach((c) => c.addEventListener("click", () => openDetail(c.dataset.id)));
+  $$("#view-list .poster-card").forEach((c) => c.addEventListener("click", () => openDetail(c.dataset.id)));
+}
+
+/** 片單的海報卡（像串流平台那樣直式海報） */
+function posterCard(m, compact = false) {
+  const img = m.poster ? IMG(m.poster, "w342") : m.backdrops?.[0] ? IMG(m.backdrops[0], "w500") : "";
+  const ribbon = waitingForMe(m) ? `<span class="ribbon">等你評分</span>` : "";
+  const scores = compact
+    ? ""
+    : `<div class="p-scores">${order()
+        .map((p) => {
+          const v = Number(m.ratings?.[p]) || 0;
+          const txt = canSee(m, p) ? (v ? `★ ${v}` : "–") : rated(m, p) ? "🔒" : "–";
+          return `<span class="p-score" data-p="${p}">${esc(PEOPLE[p])} ${txt}</span>`;
+        })
+        .join("")}</div>`;
+  return `
+    <button class="poster-card${compact ? " compact" : ""}" data-id="${esc(m.id)}">
+      <div class="poster" ${img ? `style="background-image:url('${img}')"` : ""}>
+        ${img ? "" : `<span class="noposter">${esc(m.titleZh)}</span>`}
+        ${ribbon}
+        <span class="p-date">${fmtDate(m.watchedDate)}</span>
+      </div>
+      <div class="p-title">${esc(m.titleZh)}</div>
+      ${scores}
+    </button>`;
 }
 $("#listSearch").addEventListener("input", (e) => {
   state.search = e.target.value;
@@ -356,14 +389,21 @@ function openForm() {
   $("#fDate").value = d.watchedDate;
   renderTags();
 
-  ["a", "b"].forEach((p) => {
-    const block = $(`.person-block[data-p="${p}"]`);
-    block.style.order = state.me && p !== state.me ? 1 : 0;
-    block.querySelector(".person-name").textContent = `${PEOPLE[p]}${p === state.me && PEOPLE[p] !== "我" ? "（我）" : ""}的評分與心得`;
-    block.querySelector("textarea").value = d.reviews?.[p] || "";
-    const draw = () => renderStars(block.querySelector(".stars"), d.ratings[p] || 0, (v) => ((d.ratings[p] = v), draw()));
-    draw();
-  });
+  // 只顯示自己的評分欄位；對方的欄位不出現、也不會被改到
+  const p = state.me;
+  const block = $("#myBlock");
+  block.dataset.p = p || "";
+  block.classList.toggle("hidden", !p);
+  $("#noMeHint").classList.toggle("hidden", Boolean(p));
+  if (!p) return;
+  block.querySelector(".person-name").textContent = `${PEOPLE[p]}的評分與心得`;
+  block.querySelector("textarea").value = d.reviews?.[p] || "";
+  const o = other(p);
+  const tip = $("#revealTip");
+  if (rated(d, p)) tip.textContent = "";
+  else tip.textContent = rated(d, o) ? `🔒 ${PEOPLE[o]} 已經評分了，你評分後就會揭曉` : `你評分後，就能看到 ${PEOPLE[o]} 的評分（如果有評的話）`;
+  const draw = () => renderStars(block.querySelector(".stars"), d.ratings[p] || 0, (v) => ((d.ratings[p] = v), draw()));
+  draw();
 }
 
 function renderTags() {
@@ -406,7 +446,9 @@ $("#movieForm").addEventListener("submit", async (e) => {
   d.titleZh = $("#fTitleZh").value.trim();
   d.titleEn = $("#fTitleEn").value.trim();
   d.watchedDate = $("#fDate").value;
-  ["a", "b"].forEach((p) => (d.reviews[p] = $(`textarea[data-p="${p}"]`).value.trim()));
+  const me = state.me;
+  if (!me) return toast("請先在右上角選擇身分");
+  d.reviews[me] = $("#myBlock textarea").value.trim();
   if (!d.titleZh) return toast("請輸入片名");
 
   const payload = {
@@ -418,14 +460,22 @@ $("#movieForm").addEventListener("submit", async (e) => {
     backdrops: d.backdrops || [],
     genres: d.genres || [],
     watchedDate: d.watchedDate,
-    ratings: { a: d.ratings.a || 0, b: d.ratings.b || 0 },
-    reviews: { a: d.reviews.a || "", b: d.reviews.b || "" },
   };
+  const myRating = d.ratings[me] || 0;
+  const myReview = d.reviews[me] || "";
   try {
     let id = state.edit.id;
-    if (id) await state.store.update(id, payload);
-    else id = await state.store.add(payload);
-    toast("已儲存 🎬");
+    const before = id ? state.movies.find((x) => x.id === id) : null;
+    const wasHidden = before ? !rated(before, me) && rated(before, other(me)) : false;
+    if (id) {
+      // 只寫入自己的欄位（"ratings.a" 這種寫法只改那一格），不會蓋掉對方同時寫的內容
+      await state.store.update(id, { ...payload, [`ratings.${me}`]: myRating, [`reviews.${me}`]: myReview });
+    } else {
+      const ratings = { a: 0, b: 0, [me]: myRating };
+      const reviews = { a: "", b: "", [me]: myReview };
+      id = await state.store.add({ ...payload, ratings, reviews });
+    }
+    toast(wasHidden && myRating ? `🎉 揭曉！來看看 ${PEOPLE[other(me)]} 怎麼說` : "已儲存 🎬");
     const [y, m] = d.watchedDate.split("-").map(Number);
     state.cal = { y, m: m - 1, sel: d.watchedDate };
     openDetail(id);
@@ -464,16 +514,27 @@ function renderDetail() {
       </div>
     </div>
     ${order()
-      .map(
-        (p) => `<div class="review" data-p="${p}">
+      .map((p) => {
+        if (!canSee(m, p)) {
+          const msg = rated(m, p)
+            ? `${esc(PEOPLE[p])} 已經評分了。你評分後就能看到 ${esc(PEOPLE[p])} 的分數和心得。`
+            : state.me
+            ? `${esc(PEOPLE[p])} 還沒評分。你評分後，等 ${esc(PEOPLE[p])} 評完就會出現在這裡。`
+            : "請先在右上角選擇身分。";
+          return `<div class="review locked-review" data-p="${p}">
+            <div class="top"><span class="who">${esc(PEOPLE[p])}</span>${scoreHtml(m, p)}</div>
+            <p class="none">${msg}</p>
+          </div>`;
+        }
+        return `<div class="review" data-p="${p}">
           <div class="top"><span class="who">${esc(PEOPLE[p])}</span><span>${starText(m.ratings?.[p])}</span></div>
-          ${m.reviews?.[p] ? `<p>${esc(m.reviews[p])}</p>` : `<p class="none">還沒寫心得</p>`}
-        </div>`
-      )
+          ${m.reviews?.[p] ? `<p>${esc(m.reviews[p])}</p>` : `<p class="none">${rated(m, p) ? "還沒寫心得" : "還沒評分"}</p>`}
+        </div>`;
+      })
       .join("")}
     <div class="detail-actions">
       <button class="danger-btn" id="delBtn">刪除</button>
-      <button class="primary-btn" id="editBtn">編輯 / 寫心得</button>
+      <button class="primary-btn" id="editBtn">${state.me && !rated(m, state.me) ? "評分 / 寫心得" : "編輯 / 寫心得"}</button>
     </div>`;
   box.querySelector(".back-btn").addEventListener("click", () => show(state.lastMain));
   $("#editBtn").addEventListener("click", () => startEdit(m.id));
